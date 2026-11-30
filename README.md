@@ -35,7 +35,7 @@ make dev
 
 1. **Select a Scenario**: Choose a scenario from the dropdown (e.g. **Server health**).
 2. **Start a Run**: Enter a prompt and click **New run**. The Mock Agent progressively streams text, tool invocations, and progress, while the presentation layer renders a bound status card.
-3. **Interact**: Click **View errors** to send a normalized, validated action back to the server.
+3. **Interact**: Click **View errors** to send a standard A2UI 1.0 Action through the server capability allowlist.
 4. **Inspect & Replay**:
    - Open **Protocol Inspector** to examine raw messages (`updateComponents` / `updateDataModel`), component hierarchies, and data model validations.
    - Use **Timeline** to track the complete event lifecycle.
@@ -117,7 +117,7 @@ Action Router → server allowlist / validation → persisted results
 
 ### Core Invariants
 
-- **Protocol Specification**: Targets a documented subset of the [A2UI v0.9.1 specification](https://a2ui.org/specification/v0.9.1-a2ui/) and an isolated Lab catalog.
+- **Protocol Specification**: Targets the stable [A2UI 1.0 protocol](https://a2ui.org/specification/v1_0/agent_to_renderer.json) with a versioned Lab catalog, standard renderer Actions, nested data bindings, accessibility and offline official-schema conformance tests. Persisted v0.9.1 runs remain replayable and pending interactions can still be resolved. See [protocol support and migration](docs/protocol.md).
 - **Persistence & Replay**: Single-connection SQLite stores conversations, ordered runs, and append-only event logs. Replay reduces stored events offline without re-running agents or LLMs.
 - **Local Security**: Unauthenticated daemon binds strictly to loopback (`127.0.0.1:8080`) with Host and Origin validation. Remote deployments require an authenticated reverse proxy and HTTPS Origin.
 - **Data Migration**: Migration 00003 adds runs/events. Migration 00004 adds conversations and ordered

@@ -27,3 +27,17 @@ keeps reasoning separate from answer Markdown. Thinking panels auto-collapse on
 completion, preserve manual choices, and use safe Markdown with recorded timing.
 Visibility controls are local; per-request generation switches submit deepThinking.
 Interrupted/failed/incomplete summaries remain visible by default. See thinking.md.
+
+## A2UI 1.0
+
+`lib/a2ui.ts` applies versioned envelopes; `lib/a2ui-data.ts` owns safe nested JSON
+Pointer updates and dynamic binding resolution. `lib/a2ui-legacy.ts` is the isolated
+v0.9.1 read adapter. The catalog/v2 JSON definition supplies the registered names
+and allowed component properties. Inline creation is atomic when initial components
+are invalid. Metadata is retained in the reducer, without runtime extension handlers.
+
+The registry renders safe Markdown Text and maps `@accessibility` to native ARIA
+attributes. User gestures create the generated `RendererMessage` contract;
+`experiment.tsx` sends it to the typed `/a2ui` endpoint using `application/a2ui+json`.
+Only the manual saved-action retry exercise uses the normalized `/actions` endpoint.
+Replay remains a pure prefix reduction, including diagnostics for unregistered RPCs.

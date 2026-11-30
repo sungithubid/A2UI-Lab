@@ -37,6 +37,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{id}/a2ui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch an A2UI 1.0 renderer action */
+        post: operations["run-a2ui-action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{id}/actions": {
         parameters: {
             query?: never;
@@ -122,6 +139,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActionEvent: {
+            context: {
+                [key: string]: unknown;
+            };
+            metadata?: components["schemas"]["Metadata"];
+            name: string;
+            sourceComponentId: string;
+            surfaceId: string;
+            /** Format: date-time */
+            timestamp: string;
+            userMessage?: string;
+        };
         Create: {
             /**
              * Format: uri
@@ -240,6 +269,22 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["Event"][];
+        };
+        Metadata: {
+            extensions?: {
+                [key: string]: unknown;
+            };
+        };
+        RendererMessage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RendererMessage.json
+             */
+            readonly $schema?: string;
+            action: components["schemas"]["ActionEvent"];
+            /** @enum {string} */
+            version: "1.0";
         };
         Run: {
             /**
@@ -440,6 +485,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "run-a2ui-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/a2ui+json": components["schemas"]["RendererMessage"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
             };
             /** @description Error */
             default: {

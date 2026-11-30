@@ -70,7 +70,7 @@ export function LabPage() {
         </div>
         <div className="mode-tags">
           <span>Deterministic</span>
-          <span>A2UI v0.9.1</span>
+          <span>A2UI 1.0</span>
           <span className="mock-tag">Mock · no API key</span>
         </div>
       </header>

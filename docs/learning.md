@@ -81,27 +81,37 @@ A continuation sends only:
 }
 ```
 
-A recommended-plan click sends `POST /api/runs/{id}/actions`:
+A recommended-plan click sends `POST /api/runs/{id}/a2ui` with `Content-Type: application/a2ui+json`:
 
 ```json
 {
-  "version": 1,
-  "runId": "<run ID>",
-  "surfaceId": "main",
-  "componentId": "plan-decision",
-  "category": "tool",
-  "action": "choose_plan",
-  "data": { "choiceId": "incremental" }
+  "version": "1.0",
+  "action": {
+    "name": "choose_plan",
+    "surfaceId": "main",
+    "sourceComponentId": "plan-decision",
+    "timestamp": "2026-11-30T00:00:00Z",
+    "context": {
+      "choiceId": "incremental"
+    }
+  }
 }
 ```
 
-Custom input uses `{"choiceId":"custom","text":"Migrate read APIs first."}`.
+Custom input uses Action `context`: `{"choiceId":"custom","text":"Migrate read APIs first."}`.
 Labels/recommendations come from persisted candidate definitions, not client-supplied
 titles. The server resolves the interaction in one event/status transaction. Identical
 valid envelope retries on the latest turn return the saved run; a changed choice returns
 409. Validation errors return 422. Rejected requests add no action/result events.
 This is the current single-interaction contract, not a general-purpose idempotency-key
 API. Once a later turn exists, earlier-turn actions are rejected, including retries.
+
+The standard 1.0 Action is normalized into the existing server allowlist. The event
+log stores both `a2ui.action` (wire receipt) and `action.received` (normalized intent).
+The learning retry button sends the saved normalized intent to `/actions`; regular
+renderer interactions use `/a2ui`. Descriptive metadata and timestamps do not change
+semantic retry equality. Old v0.9.1 runs retain their original UI protocol on resolution.
+See [protocol support](protocol.md) for the bounded catalog and migration details.
 
 ## Resilience exercises and expected evidence
 
@@ -122,7 +132,7 @@ race, the response can already be completed/failed instead of interrupted. Alrea
 interrupted stops are idempotent; completed/failed/waiting_input runs return 409.
 If the HTTP caller disconnects after cancellation is accepted, the worker still
 finishes persistence; query the run or retry to learn the outcome.
-Like all mutation endpoints, POST /stop requires Content-Type: application/json,
+POST /stop requires Content-Type: application/json,
 even though it has no request body; Host/Origin checks still apply.
 
 Disconnect SSE closes only the live EventSource; REST reads and explicit mutations

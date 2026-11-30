@@ -1,7 +1,8 @@
 import type { components } from '@/generated/api'
 export type LabEvent = components['schemas']['Event']
 export type Run = components['schemas']['Run']
-export type Action = components['schemas']['Envelope']
+export type Action = components['schemas']['RendererMessage']
+export type NormalizedAction = components['schemas']['Envelope']
 export function mergeEvents(previous: LabEvent[], incoming: LabEvent[]): LabEvent[] {
   const bySeq = new Map(previous.map((e) => [e.seq, e]))
   for (const e of incoming) if (!bySeq.has(e.seq)) bySeq.set(e.seq, e)

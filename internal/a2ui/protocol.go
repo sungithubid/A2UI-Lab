@@ -1,4 +1,4 @@
-// Package a2ui isolates the supported v0.9.1 protocol subset and Lab catalog.
+// Package a2ui isolates the supported A2UI 1.0 protocol and Lab catalog.
 package a2ui
 
 import (
@@ -9,23 +9,39 @@ import (
 
 type ProtocolVersion string
 
-const Version ProtocolVersion = "v0.9.1"
-const CatalogID = "https://github.com/sungithubid/A2UI-Lab/catalog/v1"
+const Version ProtocolVersion = "1.0"
+const CatalogID = "https://github.com/sungithubid/A2UI-Lab/catalog/v2"
+const MediaType = "application/a2ui+json"
 
 type Component struct {
-	ID        string         `json:"id"`
-	Component string         `json:"component"`
-	Text      any            `json:"text,omitempty"`
-	Children  []string       `json:"children,omitempty"`
-	Child     string         `json:"child,omitempty"`
-	Action    map[string]any `json:"action,omitempty"`
-	Value     any            `json:"value,omitempty"`
-	Disabled  bool           `json:"disabled,omitempty"`
-	Percent   *float64       `json:"percent,omitempty"`
+	ID            string         `json:"id"`
+	Component     string         `json:"component"`
+	Text          any            `json:"text,omitempty"`
+	Children      []string       `json:"children,omitempty"`
+	Child         string         `json:"child,omitempty"`
+	Action        map[string]any `json:"action,omitempty"`
+	Value         any            `json:"value,omitempty"`
+	Disabled      bool           `json:"disabled,omitempty"`
+	Percent       *float64       `json:"percent,omitempty"`
+	CatalogID     string         `json:"@catalogId,omitempty"`
+	Accessibility *Accessibility `json:"@accessibility,omitempty"`
+	Metadata      *Metadata      `json:"@metadata,omitempty"`
+}
+type Accessibility struct {
+	Label       any    `json:"label,omitempty"`
+	Description any    `json:"description,omitempty"`
+	Live        string `json:"live,omitempty"`
+	Hidden      *bool  `json:"hidden,omitempty"`
+}
+type Metadata struct {
+	Extensions map[string]any `json:"extensions,omitempty"`
 }
 type Surface struct {
-	SurfaceID string `json:"surfaceId"`
-	CatalogID string `json:"catalogId"`
+	SurfaceID  string         `json:"surfaceId"`
+	CatalogID  string         `json:"catalogId,omitempty"`
+	Components []Component    `json:"components,omitempty"`
+	DataModel  map[string]any `json:"dataModel,omitempty"`
+	Metadata   *Metadata      `json:"metadata,omitempty"`
 }
 type Components struct {
 	SurfaceID  string      `json:"surfaceId"`
@@ -56,54 +72,38 @@ func Validate(m Message) error {
 	if m.CreateSurface != nil {
 		count++
 		id = m.CreateSurface.SurfaceID
-		if m.CreateSurface.CatalogID != CatalogID {
+		if m.CreateSurface.CatalogID != "" && m.CreateSurface.CatalogID != CatalogID {
 			return fmt.Errorf("unsupported catalog")
+		}
+		if err := validateComponents(m.CreateSurface.Components, m.CreateSurface.CatalogID); err != nil {
+			return err
+		}
+		if err := validateMetadata(m.CreateSurface.Metadata); err != nil {
+			return err
 		}
 	}
 	if m.UpdateComponents != nil {
 		count++
 		id = m.UpdateComponents.SurfaceID
-		seen := map[string]bool{}
-		for _, c := range m.UpdateComponents.Components {
-			if c.ID == "" || seen[c.ID] {
-				return fmt.Errorf("empty or duplicate component ID")
-			}
-			seen[c.ID] = true
-			switch c.Component {
-			case "Text":
-				if c.Text == nil {
-					return fmt.Errorf("Text needs text")
-				}
-			case "Column", "Row":
-				if c.Children == nil {
-					return fmt.Errorf("container needs children")
-				}
-			case "Card", "Button":
-				if c.Child == "" {
-					return fmt.Errorf("component needs child")
-				}
-			case "LabImageCard", "LabForm", "LabApproval", "LabChoice":
-				if err := validateInteractive(c); err != nil {
-					return err
-				}
-			case "LabToolCall", "LabToolResult", "LabProgress", "LabAlert":
-			default:
-				return fmt.Errorf("unknown component: %s", c.Component)
-			}
+		if m.UpdateComponents.Components == nil {
+			return fmt.Errorf("missing components")
+		}
+		if err := validateComponents(m.UpdateComponents.Components, CatalogID); err != nil {
+			return err
 		}
 	}
 	if m.UpdateDataModel != nil {
 		count++
 		id = m.UpdateDataModel.SurfaceID
-		if m.UpdateDataModel.Path != "/" {
-			return fmt.Errorf("this Lab subset only supports root data replacement")
+		if !validPointer(m.UpdateDataModel.Path) {
+			return fmt.Errorf("invalid data model pointer")
 		}
 	}
 	if m.DeleteSurface != nil {
 		count++
 		id = m.DeleteSurface.SurfaceID
 	}
-	if count != 1 || id == "" {
+	if count != 1 || !safeID(id) {
 		return fmt.Errorf("expected one message and a nonempty surfaceId")
 	}
 	return nil
@@ -165,7 +165,7 @@ func (p *Presenter) Render(m presentation.Model) []Message {
 		extra = []Component{
 			{ID: "health-content", Component: "Column", Children: []string{"health-title", "health-summary", "view-errors"}},
 			{ID: "health-title", Component: "Text", Text: "Server health"},
-			{ID: "health-summary", Component: "Text", Text: map[string]string{"path": "/summary"}},
+			{ID: "health-summary", Component: "Text", Text: map[string]string{"@path": "/summary"}},
 			{ID: "view-errors", Component: "Button", Child: "view-errors-label", Action: map[string]any{"event": map[string]any{"name": "view_errors", "context": map[string]any{}}}},
 			{ID: "view-errors-label", Component: "Text", Text: "View errors"},
 		}

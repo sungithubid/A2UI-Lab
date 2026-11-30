@@ -37,7 +37,7 @@ func TestSemanticPresentationProtocolBoundary(t *testing.T) {
 	}
 }
 func TestMalformedProtocol(t *testing.T) {
-	for _, m := range []Message{{Version: "old", CreateSurface: &Surface{"main", CatalogID}}, {Version: Version}, {Version: Version, CreateSurface: &Surface{"", CatalogID}}, {Version: Version, CreateSurface: &Surface{"main", "unknown"}}, {Version: Version, CreateSurface: &Surface{"main", CatalogID}, DeleteSurface: &Delete{"main"}}, {Version: Version, UpdateComponents: &Components{"main", []Component{{ID: "x", Component: "Unknown"}}}}, {Version: Version, UpdateComponents: &Components{"main", []Component{{ID: "x", Component: "Text"}}}}} {
+	for _, m := range []Message{{Version: "old", CreateSurface: &Surface{SurfaceID: "main", CatalogID: CatalogID}}, {Version: Version}, {Version: Version, CreateSurface: &Surface{SurfaceID: "", CatalogID: CatalogID}}, {Version: Version, CreateSurface: &Surface{SurfaceID: "main", CatalogID: "unknown"}}, {Version: Version, CreateSurface: &Surface{SurfaceID: "main", CatalogID: CatalogID}, DeleteSurface: &Delete{"main"}}, {Version: Version, UpdateComponents: &Components{"main", []Component{{ID: "x", Component: "Unknown"}}}}, {Version: Version, UpdateComponents: &Components{"main", []Component{{ID: "x", Component: "Text"}}}}} {
 		if Validate(m) == nil {
 			t.Fatalf("accepted malformed: %+v", m)
 		}
@@ -110,5 +110,28 @@ func TestChoiceProtocolRejectsIncompleteAndInvalidSelections(t *testing.T) {
 		if err := Validate(Message{Version: Version, UpdateComponents: &Components{SurfaceID: "main", Components: []Component{choice(data, true)}}}); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestVersionOneBindingsAndInlineCatalogResolution(t *testing.T) {
+	for _, c := range []Component{
+		{ID: "root", Component: "Text", Text: map[string]string{"path": "/old"}},
+		{ID: "root", Component: "Text", Text: map[string]string{"@path": "/__proto__/x"}},
+		{ID: "root", Component: "Surface", Child: "root"},
+		{ID: "root", Component: "Button", Child: "label"},
+		{ID: "root", Component: "LabProgress", Text: "Loading"},
+		{ID: "root", Component: "Text", Text: "Hello", CatalogID: "unregistered"},
+	} {
+		if Validate(Message{Version: Version, UpdateComponents: &Components{SurfaceID: "main", Components: []Component{c}}}) == nil {
+			t.Fatalf("accepted invalid 1.0 component: %+v", c)
+		}
+	}
+	valid := Message{Version: Version, CreateSurface: &Surface{SurfaceID: "main", Components: []Component{{ID: "root", Component: "Text", Text: map[string]string{"@path": "/user/name"}, CatalogID: CatalogID}}, DataModel: map[string]any{"user": map[string]any{"name": "Ada"}}}}
+	if err := Validate(valid); err != nil {
+		t.Fatal(err)
+	}
+	valid.CreateSurface.Components[0].CatalogID = ""
+	if Validate(valid) == nil {
+		t.Fatal("catalog implicitly fell back to capabilities")
 	}
 }

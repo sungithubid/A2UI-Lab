@@ -1,496 +1,935 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/sungithubid/A2UI-Lab/catalog/v1",
-  "title": "A2UI Lab v1 supported catalog subset",
-  "description": "Component definitions for the Lab v0.9.1 subset; no functions, templates or themes.",
-  "$defs": {
-    "anyComponent": {
-      "oneOf": [
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "text"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "Text"
-            },
-            "text": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "object",
-                  "required": [
-                    "path"
-                  ],
-                  "properties": {
-                    "path": {
-                      "type": "string",
-                      "pattern": "^/[^/]+$"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              ]
-            }
-          },
-          "additionalProperties": false
+  "$schema": "https://a2ui.org/specification/v1_0/catalog_definition.json",
+  "$id": "https://github.com/sungithubid/A2UI-Lab/catalog/v2",
+  "catalogId": "https://github.com/sungithubid/A2UI-Lab/catalog/v2",
+  "protocolVersion": "1.0",
+  "title": "A2UI Lab 1.0 catalog",
+  "description": "Bounded Lab catalog for deterministic semantic presentation. No catalog functions or child templates are registered.",
+  "components": {
+    "Text": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "children"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "enum": [
-                "Row",
-                "Column"
-              ]
-            },
-            "children": {
-              "allOf": [
-                {
-                  "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ChildList"
-                },
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              ]
-            }
-          },
-          "additionalProperties": false
+        "component": {
+          "const": "Text"
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "child"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "Card"
-            },
-            "child": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            }
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "child",
-            "action"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "Button"
-            },
-            "child": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "action": {
-              "type": "object",
-              "required": [
-                "event"
-              ],
-              "properties": {
-                "event": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "context"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "context": {
-                      "type": "object"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "text",
-            "value"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "enum": [
-                "LabToolCall",
-                "LabToolResult"
-              ]
-            },
-            "text": {
+        "text": {
+          "oneOf": [
+            {
               "type": "string"
             },
-            "value": {
-              "type": "object"
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ]
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
             }
           },
           "additionalProperties": false
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "text",
-            "percent"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "LabProgress"
-            },
-            "text": {
-              "type": "string"
-            },
-            "percent": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 100
-            }
-          },
-          "additionalProperties": false
+        "variant": {
+          "enum": [
+            "body",
+            "caption"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Row": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "children"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "text"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "LabAlert"
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "additionalProperties": false
+        "component": {
+          "const": "Row"
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "value"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
+        "children": {
+          "allOf": [
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ChildList"
             },
-            "component": {
-              "const": "LabImageCard"
-            },
-            "value": {
-              "type": "object",
-              "required": [
-                "title",
-                "description",
-                "image",
-                "alt",
-                "url"
-              ],
-              "properties": {
-                "title": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "description": {
-                  "type": "string"
-                },
-                "image": {
-                  "type": "string",
-                  "pattern": "^/scenario-images/[a-z0-9-]+\\.svg$"
-                },
-                "alt": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "url": {
-                  "type": "string",
-                  "format": "uri",
-                  "pattern": "^https://"
-                },
-                "layout": {
-                  "const": "row"
-                }
-              },
-              "additionalProperties": false
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
-          },
-          "additionalProperties": false
+          ]
         },
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "component",
-            "value",
-            "action"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "LabForm"
-            },
-            "value": {
-              "type": "object",
-              "required": [
-                "title",
-                "description",
-                "fields"
-              ],
-              "properties": {
-                "title": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "description": {
-                  "type": "string"
-                },
-                "fields": {
-                  "type": "array",
-                  "minItems": 1,
-                  "maxItems": 12,
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "name",
-                      "label",
-                      "type",
-                      "required"
-                    ],
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]*$"
-                      },
-                      "label": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "type": {
-                        "enum": [
-                          "text",
-                          "email",
-                          "textarea",
-                          "select"
-                        ]
-                      },
-                      "required": {
-                        "type": "boolean"
-                      },
-                      "maxLength": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 2000
-                      },
-                      "options": {
-                        "type": "array",
-                        "minItems": 1,
-                        "maxItems": 20,
-                        "items": {
-                          "type": "string",
-                          "minLength": 1
-                        }
-                      }
-                    },
-                    "additionalProperties": false,
-                    "allOf": [
-                      {
-                        "if": {
-                          "properties": {
-                            "type": {
-                              "const": "select"
-                            }
-                          }
-                        },
-                        "then": {
-                          "required": [
-                            "options"
-                          ]
-                        },
-                        "else": {
-                          "required": [
-                            "maxLength"
-                          ]
-                        }
-                      }
-                    ]
-                  }
-                },
-                "values": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "additionalProperties": {
-                    "type": "string"
-                  }
-                }
-              },
-              "additionalProperties": false
-            },
-            "action": {
-              "type": "object",
-              "required": [
-                "event"
-              ],
-              "properties": {
-                "event": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "context"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "context": {
-                      "type": "object"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              },
-              "additionalProperties": false
-            },
-            "disabled": {
-              "type": "boolean"
-            }
-          },
-          "additionalProperties": false
+        "@catalogId": {
+          "type": "string"
         },
-        {
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
           "type": "object",
-          "required": [
-            "id",
-            "component",
-            "value",
-            "action"
-          ],
           "properties": {
-            "id": {
-              "$ref": "https://a2ui.org/specification/v0_9_1/common_types.json#/$defs/ComponentId"
-            },
-            "component": {
-              "const": "LabApproval"
-            },
-            "value": {
-              "type": "object",
-              "required": [
-                "title",
-                "description"
-              ],
-              "properties": {
-                "title": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "description": {
-                  "type": "string"
-                },
-                "operation": {
-                  "type": "string"
-                },
-                "environment": {
-                  "type": "string"
-                },
-                "service": {
-                  "type": "string"
-                },
-                "decision": {
-                  "enum": [
-                    "approve",
-                    "reject"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            },
-            "action": {
-              "type": "object",
-              "required": [
-                "event"
-              ],
-              "properties": {
-                "event": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "context"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "context": {
-                      "type": "object"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              },
-              "additionalProperties": false
-            },
-            "disabled": {
-              "type": "boolean"
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
             }
           },
           "additionalProperties": false
         }
+      },
+      "additionalProperties": false
+    },
+    "Column": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "children"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "Column"
+        },
+        "children": {
+          "allOf": [
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ChildList"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "Card": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "child"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "Card"
+        },
+        "child": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "Button": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "child",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "Button"
+        },
+        "child": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "action": {
+          "type": "object",
+          "required": [
+            "event"
+          ],
+          "properties": {
+            "event": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "object"
+                },
+                "userMessage": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabToolCall": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "text",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabToolCall"
+        },
+        "text": {
+          "type": "string"
+        },
+        "value": {
+          "type": "object"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabToolResult": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "text",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabToolResult"
+        },
+        "text": {
+          "type": "string"
+        },
+        "value": {
+          "type": "object"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabProgress": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "text",
+        "percent"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabProgress"
+        },
+        "text": {
+          "type": "string"
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabAlert": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabAlert"
+        },
+        "text": {
+          "type": "string"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabImageCard": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabImageCard"
+        },
+        "value": {
+          "type": "object",
+          "required": [
+            "title",
+            "description",
+            "image",
+            "alt",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "image": {
+              "type": "string",
+              "pattern": "^/scenario-images/[a-z0-9-]+\\.svg$"
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "layout": {
+              "const": "row"
+            }
+          },
+          "additionalProperties": false
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabForm": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "value",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabForm"
+        },
+        "value": {
+          "type": "object",
+          "required": [
+            "title",
+            "description",
+            "fields"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "label",
+                  "type",
+                  "required"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "enum": [
+                      "text",
+                      "email",
+                      "textarea",
+                      "select"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000
+                  },
+                  "options": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "type": {
+                          "const": "select"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "options"
+                      ]
+                    },
+                    "else": {
+                      "required": [
+                        "maxLength"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "values": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "action": {
+          "type": "object",
+          "required": [
+            "event"
+          ],
+          "properties": {
+            "event": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "object"
+                },
+                "userMessage": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabApproval": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "value",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabApproval"
+        },
+        "value": {
+          "type": "object",
+          "required": [
+            "title",
+            "description"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "environment": {
+              "type": "string"
+            },
+            "service": {
+              "type": "string"
+            },
+            "decision": {
+              "enum": [
+                "approve",
+                "reject"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "action": {
+          "type": "object",
+          "required": [
+            "event"
+          ],
+          "properties": {
+            "event": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "object"
+                },
+                "userMessage": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "LabChoice": {
+      "type": "object",
+      "required": [
+        "id",
+        "component",
+        "value",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/ComponentId"
+        },
+        "component": {
+          "const": "LabChoice"
+        },
+        "value": {
+          "type": "object",
+          "required": [
+            "title",
+            "description",
+            "options",
+            "allowCustom",
+            "customMaxLength"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "description",
+                  "recommended"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "recommended": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "allowCustom": {
+              "type": "boolean"
+            },
+            "customMaxLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000
+            },
+            "selectedChoiceId": {
+              "type": "string"
+            },
+            "customText": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "action": {
+          "type": "object",
+          "required": [
+            "event"
+          ],
+          "properties": {
+            "event": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "object"
+                },
+                "userMessage": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "@catalogId": {
+          "type": "string"
+        },
+        "@accessibility": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+        },
+        "@metadata": {
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Extensions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Text"
+        },
+        {
+          "$ref": "#/components/Row"
+        },
+        {
+          "$ref": "#/components/Column"
+        },
+        {
+          "$ref": "#/components/Card"
+        },
+        {
+          "$ref": "#/components/Button"
+        },
+        {
+          "$ref": "#/components/LabToolCall"
+        },
+        {
+          "$ref": "#/components/LabToolResult"
+        },
+        {
+          "$ref": "#/components/LabProgress"
+        },
+        {
+          "$ref": "#/components/LabAlert"
+        },
+        {
+          "$ref": "#/components/LabImageCard"
+        },
+        {
+          "$ref": "#/components/LabForm"
+        },
+        {
+          "$ref": "#/components/LabApproval"
+        },
+        {
+          "$ref": "#/components/LabChoice"
+        }
       ]
+    },
+    "anyFunction": {
+      "not": {}
     }
   }
 }

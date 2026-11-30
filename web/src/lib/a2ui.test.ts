@@ -6,7 +6,7 @@ const update = {
   version: VERSION,
   updateComponents: {
     surfaceId: 'main',
-    components: [{ id: 'root', component: 'Text', text: { path: '/text' } }],
+    components: [{ id: 'root', component: 'Text', text: { '@path': '/text' } }],
   },
 }
 const data = {

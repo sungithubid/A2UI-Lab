@@ -1,7 +1,9 @@
 import { ImageCard, FormCard, ApprovalCard, ChoiceCard } from './interactive'
-import { Component, type ReactNode } from 'react'
+import { Component, type ReactNode, type AriaAttributes } from 'react'
 import { Button } from '@/components/ui/button'
-import { object, type Node, type Surface, type ProtocolState } from '@/lib/a2ui'
+import { object, VERSION, type Node, type Surface, type ProtocolState } from '@/lib/a2ui'
+import { binding, resolveValue } from '@/lib/a2ui-data'
+import { Markdown } from '@/features/lab/markdown'
 import type { Action } from '@/lib/events'
 type Props = {
   node: Node
@@ -9,19 +11,24 @@ type Props = {
   child: (id: string) => ReactNode
   action: (node: Node, data?: Record<string, unknown>) => void
   disabled: boolean
+  accessibility?: AriaAttributes
 }
 const text = (n: Node, s: Surface) =>
   typeof n.text === 'string'
     ? n.text
-    : object(n.text) && typeof n.text.path === 'string'
-      ? String(s.data[n.text.path.slice(1)] ?? `[Missing binding: ${n.text.path}]`)
+    : binding(n.text)
+      ? String(resolveValue(n.text, s.data) ?? `[Missing binding: ${n.text['@path']}]`)
       : ''
 export const registry: Record<string, (p: Props) => ReactNode> = {
   LabImageCard: ImageCard,
   LabForm: FormCard,
   LabApproval: ApprovalCard,
   LabChoice: ChoiceCard,
-  Text: ({ node, surface }) => <p className="render-text">{text(node, surface)}</p>,
+  Text: ({ node, surface }) => (
+    <div className={`render-text ${node.variant === 'caption' ? 'text-sm' : ''}`}>
+      <Markdown text={text(node, surface)} />
+    </div>
+  ),
   Column: ({ node, child }) => (
     <div className="render-column">
       {(node.children as string[]).map((id) => (
@@ -37,8 +44,8 @@ export const registry: Record<string, (p: Props) => ReactNode> = {
     </div>
   ),
   Card: ({ node, child }) => <div className="render-card">{child(node.child as string)}</div>,
-  Button: ({ node, child, action, disabled }) => (
-    <Button disabled={disabled} onClick={() => action(node)}>
+  Button: ({ node, child, action, disabled, accessibility }) => (
+    <Button {...accessibility} disabled={disabled} onClick={() => action(node)}>
       {child(node.child as string)}
     </Button>
   ),
@@ -69,20 +76,27 @@ export const registry: Record<string, (p: Props) => ReactNode> = {
   ),
 }
 export function makeAction(
-  runId: string,
   surfaceId: string,
   node: Node,
   data?: Record<string, unknown>,
+  surface?: Surface,
 ): Action {
   const event = object(node.action) && object(node.action.event) ? node.action.event : {}
+  const context = resolveValue(event.context ?? {}, surface?.data ?? {}) as Record<string, unknown>
+  const userMessage =
+    event.userMessage === undefined
+      ? undefined
+      : resolveValue(event.userMessage, surface?.data ?? {})
   return {
-    version: 1,
-    runId,
-    surfaceId,
-    componentId: node.id,
-    category: 'tool',
-    action: String(event.name ?? ''),
-    data: data ?? (object(event.context) ? event.context : {}),
+    version: VERSION,
+    action: {
+      name: String(event.name ?? ''),
+      surfaceId,
+      sourceComponentId: node.id,
+      timestamp: new Date().toISOString(),
+      context: data ?? context,
+      ...(typeof userMessage === 'string' ? { userMessage } : {}),
+    },
   }
 }
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -115,9 +129,11 @@ export function Renderer({
         function render(id: string, path: string[] = []): ReactNode {
           if (path.includes(id) || path.length > 30)
             return <p role="alert">Cyclic or too deep component reference: {id}</p>
-          const node = surface.components[id]
+          const node = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined
           if (!node) return <p className="placeholder">Waiting for component: {id}</p>
-          const View = registry[node.component]
+          const View = Object.hasOwn(registry, node.component)
+            ? registry[node.component]
+            : undefined
           if (!View)
             return (
               <details className="issue" open>
@@ -125,14 +141,32 @@ export function Renderer({
                 <pre>{JSON.stringify(node, null, 2)}</pre>
               </details>
             )
+          const a = object(node['@accessibility']) ? node['@accessibility'] : {}
+          const label = resolveValue(a.label, surface.data),
+            description = resolveValue(a.description, surface.data)
+          const descriptionId = `${runId}-${surfaceId}-${id}-description`
+          const accessibility: AriaAttributes = {
+            'aria-label': typeof label === 'string' ? label : undefined,
+            'aria-describedby': typeof description === 'string' ? descriptionId : undefined,
+            'aria-live': a.live as AriaAttributes['aria-live'],
+            'aria-hidden': Boolean(resolveValue(a.hidden, surface.data)),
+          }
           return (
-            <View
-              node={node}
-              surface={surface}
-              disabled={disabled}
-              child={(next) => render(next, [...path, id])}
-              action={(n, data) => onAction(makeAction(runId, surfaceId, n, data))}
-            />
+            <div {...accessibility} role={label ? 'group' : undefined}>
+              {typeof description === 'string' && (
+                <span id={descriptionId} className="sr-only">
+                  {description}
+                </span>
+              )}
+              <View
+                node={node}
+                surface={surface}
+                disabled={disabled}
+                child={(next) => render(next, [...path, id])}
+                accessibility={accessibility}
+                action={(n, data) => onAction(makeAction(surfaceId, n, data, surface))}
+              />
+            </div>
           )
         }
         return (

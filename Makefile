@@ -38,6 +38,7 @@ build: frontend
 test:
 	go test ./cmd/... ./internal/...
 	npm test --prefix web
+	node --test scripts/a2ui.test.mjs
 
 verify: sqlc-check types-check
 	node --test scripts/sqlc.test.mjs
@@ -48,6 +49,7 @@ verify: sqlc-check types-check
 	npm run lint --prefix web
 	npm run format:check --prefix web
 	npm test --prefix web
+	node --test scripts/a2ui.test.mjs
 	$(MAKE) build
 	node scripts/smoke.mjs
 	npm run e2e --prefix web

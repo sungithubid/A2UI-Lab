@@ -77,26 +77,35 @@ Action 和下一轮上下文。9 个场景共用同一链路，全部是本地 M
 }
 ```
 
-推荐方案提交 `POST /api/runs/{id}/actions`：
+推荐方案通过 `POST /api/runs/{id}/a2ui` 提交，携带 `Content-Type: application/a2ui+json`：
 
 ```json
 {
-  "version": 1,
-  "runId": "<Run ID>",
-  "surfaceId": "main",
-  "componentId": "plan-decision",
-  "category": "tool",
-  "action": "choose_plan",
-  "data": { "choiceId": "incremental" }
+  "version": "1.0",
+  "action": {
+    "name": "choose_plan",
+    "surfaceId": "main",
+    "sourceComponentId": "plan-decision",
+    "timestamp": "2026-11-30T00:00:00Z",
+    "context": {
+      "choiceId": "incremental"
+    }
+  }
 }
 ```
 
-自定义方案的 data 改为 `{"choiceId":"custom","text":"Migrate read APIs first."}`。
+自定义方案的 `action.context` 改为 `{"choiceId":"custom","text":"Migrate read APIs first."}`。
 标题与推荐标记读取已保存的候选定义，不能由客户端伪造。
 当前最新轮次的同一份有效信封重试返回原结果；改变选择返回 409；
 非法字段返回 422。这些拒绝请求不追加 accepted Action 或结果事件。
 当前是一个 Run 的单次交互契约，不是通用幂等键系统。出现下一轮后，
 上一轮所有 Action，包括重试，都被拒绝。
+
+标准 1.0 Action 在服务端转换为已有白名单路由的意图。事件日志同时保存
+`a2ui.action`（协议原文）和 `action.received`（归一化意图）。教学面板的重试按钮仍向
+`/actions` 发送已保存的归一化意图；正常界面交互使用 `/a2ui`。时间戳和描述性元数据
+不影响意图幂等性。历史 v0.9.1 的待输入交互提交后继续使用原 UI 协议。
+完整支持范围和兼容策略见[协议文档](protocol.md)。
 
 ## 异常练习及验收证据
 
@@ -115,7 +124,7 @@ Action 和下一轮上下文。9 个场景共用同一链路，全部是本地 M
 停止响应以实际保存状态为准：正常完成若先于取消，可能返回 completed/failed。
 已 interrupted 的停止请求幂等；completed/failed/waiting_input 返回 409。
 取消已接受后即使 HTTP 调用方断开，worker 仍完成持久化，可查询 Run 确认结果。
-与其他变更接口一样，POST /stop 即使没有请求体，也必须携带
+POST /stop 即使没有请求体，也必须携带
 Content-Type: application/json；Host/Origin 检查照常执行。
 
 Disconnect SSE 只关闭实时 EventSource；REST 读取、显式提交仍可工作，

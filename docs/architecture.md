@@ -31,11 +31,19 @@ startup marks unfinished runs interrupted with an appended event. SSE uses seque
 IDs, Last-Event-ID / after cursors and bounded connection windows for reconnects.
 Replay reduces stored text deltas and A2UI events from the same prefix; it never invokes an Agent or Presenter. Legacy runs without the hybrid marker render their stored A2UI text once.
 
-The current production specification is [A2UI v0.9.1](https://a2ui.org/specification/v0.9.1-a2ui/)
-(checked 2026-10-09). This implementation supports a documented subset, not the full
-Basic Catalog. Its own versioned catalog adds LabToolCall, LabToolResult and
-LabProgress. Text, Column, Row, Card and Button follow the basic component shapes.
-Full schema/functions/templates, intent and generative modes are future work.
+The stable baseline is [A2UI 1.0](https://a2ui.org/specification/v1_0/agent_to_renderer.json)
+(checked 2026-11-30), with a versioned Lab catalog rather than the full Basic Catalog.
+The adapter emits `1.0` and `@path` bindings. The renderer supports inline surface
+state, nested data updates/null deletion, accessibility, extension metadata and
+standard renderer Actions. The typed `/api/runs/{id}/a2ui` HTTP adapter normalizes
+Actions into the existing allowlisted domain router; accepted wire Actions and
+results are persisted atomically. Functions/templates are not registered or executed.
+Official JSON Schemas validate real scenario output in the offline quality gate.
+
+Historical v0.9.1 events are immutable. An isolated frontend read adapter converts
+old bindings in memory; pending legacy actions keep emitting their run's original
+version/catalog. A surface cannot switch versions. No applied migrations change,
+and no data migration is required. See [ADR 0014](decisions/0014-a2ui-1-0.md).
 
 Invariants: Eino is an adapter, never the architecture. LLM output is semantic by
 default. Tools return domain data. A2UI is presentation, not the domain. The renderer

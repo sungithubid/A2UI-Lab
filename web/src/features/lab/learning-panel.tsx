@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { api, required } from '@/lib/api'
-import type { Action, LabEvent } from '@/lib/events'
+import type { NormalizedAction, LabEvent } from '@/lib/events'
 import type { components } from '@/generated/api'
 import { Button } from '@/components/ui/button'
 
@@ -110,7 +110,7 @@ export function LearningPanel({
         (
           await api.POST('/api/runs/{id}/actions', {
             params: { path: { id } },
-            body: lastAction!.payload as Action,
+            body: lastAction!.payload as NormalizedAction,
           })
         ).data,
       )

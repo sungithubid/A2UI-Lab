@@ -22,3 +22,4 @@ New records should reflect the actual implementation and explain migration impli
 - [0011 — Persisted plan decisions](0011-persisted-plan-decisions.md)
 - [0012 — Interaction teaching baseline](0012-interaction-teaching-baseline.md)
 - [0013 — Optional thinking summaries](0013-optional-thinking-summaries.md)
+- [0014 — A2UI 1.0 with immutable legacy replay](0014-a2ui-1-0.md)

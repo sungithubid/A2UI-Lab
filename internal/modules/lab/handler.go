@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sungithubid/A2UI-Lab/internal/a2ui"
 	"github.com/sungithubid/A2UI-Lab/internal/action"
 	"github.com/sungithubid/A2UI-Lab/internal/event"
 	"github.com/sungithubid/A2UI-Lab/internal/platform/httpx"
@@ -30,6 +31,10 @@ type CreateInput struct{ Body Create }
 type ActionInput struct {
 	ItemInput
 	Body action.Envelope
+}
+type ProtocolActionInput struct {
+	ItemInput
+	Body a2ui.RendererMessage `contentType:"application/a2ui+json"`
 }
 type ListInput struct {
 	Offset int `query:"offset" minimum:"0" default:"0" maximum:"1000000"`
@@ -55,6 +60,10 @@ type ScenariosOutput struct {
 }
 
 func Register(api huma.API, s *Service) {
+	huma.Register(api, huma.Operation{OperationID: "run-a2ui-action", Method: "POST", Path: "/api/runs/{id}/a2ui", MaxBodyBytes: 8192, Summary: "Dispatch an A2UI 1.0 renderer action"}, func(ctx context.Context, in *ProtocolActionInput) (*RunOutput, error) {
+		r, err := s.ProtocolAction(ctx, in.ID, in.Body)
+		return &RunOutput{Body: r}, httpx.Error(err)
+	})
 	huma.Register(api, huma.Operation{OperationID: "stop-run", Method: "POST", Path: "/api/runs/{id}/stop", Summary: "Stop execution and preserve partial output"}, func(ctx context.Context, in *ItemInput) (*RunOutput, error) {
 		r, err := s.Stop(ctx, in.ID)
 		return &RunOutput{Body: r}, httpx.Error(err)

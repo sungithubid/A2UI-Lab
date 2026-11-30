@@ -1,25 +1,74 @@
 # Protocol and API contracts
 
-Protocol baseline checked 2026-10-09: [A2UI v0.9.1, current production](https://a2ui.org/specification/v0.9.1-a2ui/).
-The version literal is `v0.9.1`. Lab catalog ID:
-`https://github.com/sungithubid/A2UI-Lab/catalog/v1` (an identifier, not a hosted endpoint).
+Protocol baseline checked 2026-11-30: **A2UI 1.0**, released 2026-11-11.
+Sources: [release announcement](https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/),
+[official evolution guide](https://github.com/a2ui-project/a2ui/blob/main/docs/public/specification/v1.0-evolution-guide.md),
+and [agent-to-renderer schema](https://a2ui.org/specification/v1_0/agent_to_renderer.json).
+The wire version literal is `"1.0"`, without a `v` prefix. Raw A2UI JSON uses
+`application/a2ui+json`; the Lab event stream remains `text/event-stream` containing
+persisted event DTOs. REST event lists and Run responses remain `application/json`.
 
-Supported envelope subset: createSurface, updateComponents, updateDataModel,
-deleteSurface. Exactly one operation per envelope. Flat adjacency-list components
-have an `id` and `component`; `root` is the root. Components may arrive incrementally.
-The supported catalog contains Text (literal or top-level data pointer), Column/Row
-(static children), Card (child), Button (child and event action), LabToolCall,
-LabToolResult, LabProgress and LabAlert. Lab-prefixed components are custom semantic
-components, not official Basic Catalog components. See `a2ui-catalog.json`.
+The Lab catalog ID is `https://github.com/sungithubid/A2UI-Lab/catalog/v2`
+(an identifier, not a hosted endpoint). `docs/a2ui-catalog.json` declares
+`protocolVersion`, `catalogId`, a component map, an empty function map, and
+`anyComponent` / `anyFunction` schemas. It references only its own definitions and
+1.0 common types. Schema resolution in tests is local; the renderer never fetches
+catalogs or `$ref` targets from the network.
 
-The MVP supports whole-object data replacement at `/` and top-level Text bindings.
-Nested pointers, functions, templates, theming and other Basic Catalog features are
-not implemented. Unsupported envelopes/catalogs and malformed known components
-produce visible validation issues; unknown components get a diagnostic fallback.
-Missing references render placeholders and cycles render errors, never recurse forever.
-Server-generated envelopes are checked before persistence; a validator failure is an
-explicit `validation.error` event. Client reducer diagnostics are derived from the
-same stored prefix and displayed with the incoming event. No HTML/code is executed.
+## Supported 1.0 profile
+
+- Exactly one operation per versioned envelope: `createSurface`, `updateComponents`,
+  `updateDataModel`, or `deleteSurface`. Component updates use a flat adjacency list;
+  `root` is the implicit immutable Surface container's child. Defining a component
+  named `Surface` is rejected. Incremental component references remain supported.
+- `createSurface` accepts optional inline `components`, `dataModel` and
+  `metadata.extensions`. `catalogId` is an optional surface default. Components
+  resolve their explicit `@catalogId` first, then that default; an absent or unknown
+  catalog produces a diagnostic. Only the Lab catalog is registered. Duplicate
+  surface creation fails. Each run has its own renderer session; React keys and
+  accessibility IDs additionally include run ID.
+- `updateDataModel.value` is required. A supplied path replaces that value; `null`
+  deletes the key (array items are removed). Missing path, `""`, or `/` targets the
+  root; root values must be objects or `null` (clears the model). Nested object and
+  existing array paths support JSON Pointer `~0` / `~1` escaping. Prototype keys,
+  empty non-root segments, invalid escapes, out-of-range array indices and paths
+  through scalars fail explicitly. Updates preserve earlier replay prefixes.
+- Text bindings use `{"@path":"/user/name"}`. Text supports safe Markdown;
+  headings use Markdown markers, and only `body` / `caption` variants are accepted.
+  Event context and optional `userMessage` bindings resolve against the surface data
+  when the user acts. Escaped literal keys use `@@`.
+- Component envelope mixins use `@catalogId`, `@accessibility` and `@metadata`.
+  Accessibility supports bound labels/descriptions, live announcements and hidden
+  state. Extension metadata is preserved as data, without executing handlers.
+  New payloads emit only the final 1.0 `@` names; early draft aliases are not emitted.
+- The catalog includes Text, Column/Row (static children), Card, Button, LabToolCall,
+  LabToolResult, LabProgress, LabAlert, LabImageCard, LabForm, LabChoice and LabApproval.
+  Lab-prefixed components are custom components, not official Basic Catalog additions.
+
+This is a bounded application catalog, **not the full Basic Catalog or an arbitrary
+A2UI execution engine**. Functions, templates, `@checks`, arbitrary catalog loading,
+catalog mixing with unregistered catalogs, and A2A `sendDataModel` transport are not
+advertised. `theme` is removed. `callRendererFunction` and `agentFunctionResponse`
+produce explicit diagnostics: no functions or pending RPCs are registered. No
+function, Agent, tool or LLM runs during replay. Unknown components show a diagnostic
+fallback; malformed known components fail validation. Missing references render
+placeholders and cycles/depth overflow render errors, without crashing or executing
+HTML/code. Server validation failures persist as `validation.error`.
+
+## Upgrade and stored history
+
+New runs record protocolVersion `1.0` and use catalog/v2. No database migration or
+history rewrite is required. A separate read adapter accepts persisted `v0.9.1`
+messages/catalog/v1, converts legacy Text `path` bindings in memory, and preserves
+the original stored payload. A surface cannot change protocol versions mid-stream.
+Resolving a legacy waiting interaction emits v0.9.1/catalog/v1 UI messages, while
+new runs emit only 1.0. The existing normalized Action endpoint remains available
+for saved retry exercises and old callers. See [ADR 0014](decisions/0014-a2ui-1-0.md).
+
+Official schema snapshots and license live in `internal/a2ui/spec`. `make test` and
+`make verify` check actual persisted output from all nine Mock scenarios plus four
+Action continuations against those schemas and the Lab catalog, without network
+access or credentials. Runtime protocol validation stays independent of Agent code.
 
 ## REST
 
@@ -39,7 +88,8 @@ same stored prefix and displayed with the incoming event. No HTML/code is execut
   can recreate history. Empty history returns zero; new runs remain available.
 - GET `/api/runs/{id}/events?after=0`: up to 1000 ordered events for replay.
 - GET `/api/scenarios`: built-in scenario metadata.
-- POST `/api/runs/{id}/actions`: normalized envelope → updated Run.
+- POST `/api/runs/{id}/a2ui`: A2UI 1.0 renderer Action → updated Run.
+- POST `/api/runs/{id}/actions`: legacy/application-normalized envelope → updated Run.
 
 OpenAPI is generated at `docs/openapi.json`, served at `/api/openapi.json`.
 Each user message starts a run; a separate `/input` endpoint is unnecessary for this slice. Scenario editing and real Agent adapters remain deferred.
@@ -57,6 +107,21 @@ mock runs, each with a 20-second runtime budget. Shutdown cancels/drains workers
 startup appends run.interrupted to any previously running record.
 
 ## Actions
+
+The renderer sends `application/a2ui+json` to `/api/runs/{id}/a2ui`:
+
+```json
+{"version":"1.0","action":{"name":"view_errors","surfaceId":"main","sourceComponentId":"view-errors","timestamp":"2026-11-30T00:00:00Z","context":{}}}
+```
+
+`userMessage` and `metadata.extensions` are optional descriptive data and grant no
+capability. The server derives run ID from the URL and normalizes the wire Action
+into the domain router. Version, timestamp, component, surface, action and domain
+input are validated. A successful first submission stores `a2ui.action` and the
+normalized `action.received` in the same transaction as its results. Semantic
+idempotency ignores wire timestamps, userMessage and metadata; an equivalent retry
+adds nothing, while changed domain input conflicts. The saved normalized form is
+still accepted by `/api/runs/{id}/actions`:
 
 ```json
 {"version":1,"runId":"...","surfaceId":"main","componentId":"view-errors","category":"tool","action":"view_errors","data":{}}

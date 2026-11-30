@@ -316,3 +316,55 @@ func TestDeleteAllRunsRequiresConfirmation(t *testing.T) {
 	}
 	request(t, a, "POST", "/api/runs", lab.Create{Prompt: "Next run", ScenarioID: "streaming-text"}, 201)
 }
+
+func TestA2UIActionHTTPContract(t *testing.T) {
+	a := testApp(t)
+	w := request(t, a, "POST", "/api/runs", lab.Create{Prompt: "Choose a plan", ScenarioID: "plan-decision"}, 201)
+	var run lab.Run
+	if err := json.Unmarshal(w.Body.Bytes(), &run); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		run, _ = a.Lab.Get(context.Background(), run.ID)
+		if run.Status != "running" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if run.ProtocolVersion != "1.0" || run.Status != "waiting_input" {
+		t.Fatal(run)
+	}
+	path := "/api/runs/" + run.ID + "/a2ui"
+	valid := map[string]any{"version": "1.0", "action": map[string]any{"name": "choose_plan", "surfaceId": "main", "sourceComponentId": "plan-decision", "timestamp": "2026-11-30T00:00:00Z", "context": map[string]any{"choiceId": "incremental"}}}
+	for _, mutate := range []func(map[string]any){
+		func(m map[string]any) { m["version"] = "v1.0" },
+		func(m map[string]any) { delete(m["action"].(map[string]any), "context") },
+		func(m map[string]any) { m["action"].(map[string]any)["timestamp"] = "invalid" },
+		func(m map[string]any) { m["action"].(map[string]any)["sourceComponentId"] = "forged" },
+		func(m map[string]any) { m["callAgentFunction"] = map[string]any{} },
+	} {
+		data, _ := json.Marshal(valid)
+		var invalid map[string]any
+		if err := json.Unmarshal(data, &invalid); err != nil {
+			t.Fatal(err)
+		}
+		mutate(invalid)
+		request(t, a, "POST", path, invalid, 422)
+	}
+	before, _ := a.Lab.Get(context.Background(), run.ID)
+	if before.LastSeq != run.LastSeq {
+		t.Fatal("invalid requests appended events")
+	}
+	data, _ := json.Marshal(valid)
+	r := httptest.NewRequest("POST", path, bytes.NewReader(data))
+	r.Host = "localhost:8080"
+	r.Header.Set("Origin", a.Config.Origin)
+	r.Header.Set("Content-Type", "application/a2ui+json")
+	response := httptest.NewRecorder()
+	a.Handler.ServeHTTP(response, r)
+	if response.Code != 200 {
+		t.Fatal(response.Code, response.Body.String())
+	}
+	request(t, a, "POST", path, valid, 200)
+}

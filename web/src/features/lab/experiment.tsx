@@ -4,6 +4,7 @@ import { Play, RotateCcw, StepForward, Radio } from 'lucide-react'
 import { api, required } from '@/lib/api'
 import { chatView } from '@/lib/chat'
 import type { Action } from '@/lib/events'
+import { MEDIA_TYPE } from '@/lib/a2ui'
 import { Button } from '@/components/ui/button'
 import { ChatTurn } from './chat-turn'
 import { TracePanel } from './trace-panel'
@@ -101,7 +102,15 @@ export function Experiment({
   }, [visible.length, historySizes])
   const action = useMutation({
     mutationFn: async (body: Action) =>
-      required((await api.POST('/api/runs/{id}/actions', { params: { path: { id } }, body })).data),
+      required(
+        (
+          await api.POST('/api/runs/{id}/a2ui', {
+            params: { path: { id } },
+            headers: { 'Content-Type': MEDIA_TYPE },
+            body,
+          })
+        ).data,
+      ),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['events', id] })
       void client.invalidateQueries({ queryKey: ['runs'] })

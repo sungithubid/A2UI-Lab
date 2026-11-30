@@ -1,10 +1,10 @@
 # Verification
 
-`make test`: Go tests and Vitest.
+`make test`: Go tests, Vitest and offline A2UI 1.0 official-schema conformance.
 
 `make verify`: sqlc drift check, OpenAPI/TS drift check, generator regression tests,
 Go formatting, vet, race tests, TypeScript, ESLint, Prettier, Vitest, production build,
-binary smoke and Playwright. Nothing is skipped to make this gate pass.
+offline A2UI 1.0 schema conformance, binary smoke and Playwright. Nothing is skipped to make this gate pass.
 
 Go coverage includes semantic-to-presentation-to-protocol mapping, deterministic
 Mock/cancellation, malformed protocol/actions, SQLite transactional rollback and
@@ -75,3 +75,13 @@ Reducer tests cover phase ordering, recorded durations, duplicate/gapped deliver
 invalid source/payload/lifecycle and terminal states. Component/browser tests verify
 automatic/manual expansion, keyboard input, visibility without event changes, per-turn
 options, next-turn context, stop during thinking, reload/replay and mobile layout.
+
+A2UI 1.0 coverage includes inline creation, explicit/default/missing catalog resolution,
+reserved Surface names, nested and escaped pointers, explicit null deletion, required
+values, immutable prefixes, blocked prototype keys, removed 0.9 syntax, metadata, safe
+Markdown headings and accessibility. Legacy tests preserve stored input and the
+protocol version when resolving pending interactions. HTTP tests validate the standard
+Action envelope, MIME type, timestamps and server allowlist without log mutations on
+rejection. Browser tests check both wire directions and event-identical reload.
+`scripts/a2ui.test.mjs` exports real persisted Go scenario/action events from temporary
+databases and validates them using vendored official 1.0 schemas plus catalog/v2.

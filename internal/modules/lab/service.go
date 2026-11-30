@@ -141,7 +141,7 @@ func (s *Service) Create(ctx context.Context, in Create) (Run, error) {
 	return s.repo.Get(ctx, r.ID)
 }
 func protocolMessage(m a2ui.Message) event.Message {
-	if err := a2ui.Validate(m); err != nil {
+	if err := a2ui.ValidatePersisted(m); err != nil {
 		return event.New("validation.error", map[string]any{"message": err.Error(), "incoming": m})
 	}
 	return event.New("a2ui.message", m)
@@ -331,6 +331,18 @@ func (s *Service) Stop(ctx context.Context, id string) (Run, error) {
 	}
 }
 func (s *Service) Action(ctx context.Context, id string, a action.Envelope) (Run, error) {
+	return s.applyAction(ctx, id, a, nil)
+}
+
+func (s *Service) ProtocolAction(ctx context.Context, id string, message a2ui.RendererMessage) (Run, error) {
+	a, err := a2ui.NormalizeAction(id, message)
+	if err != nil {
+		return Run{}, err
+	}
+	return s.applyAction(ctx, id, a, &message)
+}
+
+func (s *Service) applyAction(ctx context.Context, id string, a action.Envelope, wire *a2ui.RendererMessage) (Run, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, err := s.repo.Get(ctx, id)
@@ -390,12 +402,15 @@ func (s *Service) Action(ctx context.Context, id string, a action.Envelope) (Run
 		return r, fmt.Errorf("%w: run is not ready for this action", fault.ErrConflict)
 	}
 	batch := []event.Message{event.New("action.received", a)}
+	if wire != nil {
+		batch = append(batch, event.New("a2ui.action", wire))
+	}
 	batch = append(batch, result.Events...)
 	semantic := &presentation.Presenter{}
 	for _, m := range result.Events {
 		for _, view := range semantic.Present(m) {
 			batch = append(batch, event.New("presentation.event", view))
-			for _, msg := range a2ui.ActionResult(view) {
+			for _, msg := range a2ui.ActionResultForVersion(r.ProtocolVersion, a2ui.ActionResult(view)) {
 				batch = append(batch, protocolMessage(msg))
 			}
 		}

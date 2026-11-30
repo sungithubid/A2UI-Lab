@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/sungithubid/A2UI-Lab/internal/a2ui"
 	"github.com/sungithubid/A2UI-Lab/internal/agent/mock"
 	"github.com/sungithubid/A2UI-Lab/internal/modules/lab"
 	"github.com/sungithubid/A2UI-Lab/internal/platform/config"
@@ -92,9 +94,14 @@ func Router(c config.Config, db *sql.DB, log *slog.Logger, services ...*lab.Serv
 				httpx.Problem(w, 403, "Untrusted host or origin")
 				return
 			}
-			if r.Method != "GET" && r.Method != "HEAD" && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-				httpx.Problem(w, 415, "application/json required")
-				return
+			if r.Method != "GET" && r.Method != "HEAD" {
+				mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+				parts := strings.Split(r.URL.Path, "/")
+				protocolAction := r.Method == "POST" && len(parts) == 5 && parts[1] == "api" && parts[2] == "runs" && parts[3] != "" && parts[4] == "a2ui"
+				if err != nil || (mediaType != "application/json" && !(protocolAction && mediaType == a2ui.MediaType)) {
+					httpx.Problem(w, 415, "application/json or an endpoint-supported JSON media type required")
+					return
+				}
 			}
 			next.ServeHTTP(w, r)
 		})

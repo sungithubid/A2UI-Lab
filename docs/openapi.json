@@ -1,6 +1,48 @@
 {
   "components": {
     "schemas": {
+      "ActionEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceComponentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "surfaceId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "userMessage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "surfaceId",
+          "sourceComponentId",
+          "timestamp",
+          "context"
+        ],
+        "type": "object"
+      },
       "Create": {
         "additionalProperties": false,
         "properties": {
@@ -292,6 +334,44 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "Metadata": {
+        "additionalProperties": false,
+        "properties": {
+          "extensions": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "RendererMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RendererMessage.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ActionEvent"
+          },
+          "version": {
+            "enum": [
+              "1.0"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action"
         ],
         "type": "object"
       },
@@ -613,6 +693,54 @@
             "description": "Error"
           }
         }
+      }
+    },
+    "/api/runs/{id}/a2ui": {
+      "post": {
+        "operationId": "run-a2ui-action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/a2ui+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RendererMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Dispatch an A2UI 1.0 renderer action"
       }
     },
     "/api/runs/{id}/actions": {

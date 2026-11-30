@@ -115,7 +115,7 @@ Action Router → server allowlist / validation → persisted results
 
 ### 核心机制
 
-- **标准协议子集**：遵循 [A2UI v0.9.1 规范](https://a2ui.org/specification/v0.9.1-a2ui/) 的明确子集和独立 Lab catalog，隔离规范演进影响。
+- **标准协议子集**：升级到稳定的 [A2UI 1.0 协议](https://a2ui.org/specification/v1_0/agent_to_renderer.json)，包含版本化 Lab catalog、标准 Action、嵌套数据绑定、无障碍属性与官方 Schema 离线一致性验证。历史 v0.9.1 记录仍可回放，待处理交互仍可提交。支持边界和迁移方式见[协议文档](docs/protocol.md)。
 - **离线回放能力**：SQLite 顺序持久化事件流，前端重放仅消费本地历史事件，不依赖网络与外部推理。
 - **本地安全基线**：服务默认绑定 Loopback IP (`127.0.0.1:8080`)，严格校验 Host 与 Origin；远程访问需经由带鉴权的反向代理。
 - **数据迁移兼容**：迁移 00003 新增 runs/events；00004 新增会话及有序轮次，每条旧 run 保留为一个独立会话。旧 Monoseed 迁移与数据保留，升级前可创建热备份，需要迁移旧库时显式指定 `APP_DATA_DIR`。
